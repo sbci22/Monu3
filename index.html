@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car Racing Game</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #111;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+.game {
+    width: 400px;
+    height: 100vh;
+    max-height: 700px;
+    margin: auto;
+    position: relative;
+    overflow: hidden;
+    background: #333;
+    border-left: 8px solid white;
+    border-right: 8px solid white;
+}
+
+/* Road */
+.road {
+    width: 100%;
+    height: 100%;
+    background: #333;
+    position: absolute;
+}
+
+.road::before,
+.road::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 100%;
+    background: #fff;
+    left: 33%;
+    box-shadow: 130px 0 white;
+}
+
+/* Moving road lines */
+.lines {
+    position: absolute;
+    width: 10px;
+    height: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.line {
+    width: 10px;
+    height: 80px;
+    background: white;
+    margin-bottom: 50px;
+    animation: roadMove 0.7s linear infinite;
+}
+
+@keyframes roadMove {
+    from {
+        transform: translateY(-130px);
+    }
+    to {
+        transform: translateY(130px);
+    }
+}
+
+/* Player car */
+.car {
+    width: 55px;
+    height: 100px;
+    background: red;
+    position: absolute;
+    bottom: 40px;
+    left: 172px;
+    border-radius: 12px;
+    z-index: 5;
+    box-shadow: 0 0 15px red;
+}
+
+.car::before {
+    content: "";
+    position: absolute;
+    width: 35px;
+    height: 40px;
+    background: #67d5ff;
+    top: 12px;
+    left: 10px;
+    border-radius: 8px;
+}
+
+.car::after {
+    content: "";
+    position: absolute;
+    width: 35px;
+    height: 25px;
+    background: #222;
+    bottom: 12px;
+    left: 10px;
+    border-radius: 5px;
+}
+
+/* Enemy */
+.enemy {
+    width: 55px;
+    height: 100px;
+    background: yellow;
+    position: absolute;
+    top: -120px;
+    left: 70px;
+    border-radius: 12px;
+    z-index: 4;
+}
+
+.enemy::before {
+    content: "";
+    position: absolute;
+    width: 35px;
+    height: 40px;
+    background: #222;
+    top: 12px;
+    left: 10px;
+    border-radius: 8px;
+}
+
+/* Score */
+.score {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    z-index: 10;
+}
+
+/* Game Over */
+.gameover {
+    display: none;
+    position: absolute;
+    width: 100%;
+    top: 40%;
+    text-align: center;
+    color: white;
+    z-index: 20;
+}
+
+.gameover h1 {
+    font-size: 40px;
+    color: red;
+}
+
+button {
+    margin-top: 20px;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 8px;
+    background: limegreen;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <div class="road"></div>
+
+    <div class="lines">
+        <div class="line"></div>
+        <div class="line"></div>
+        <div class="line"></div>
+        <div class="line"></div>
+        <div class="line"></div>
+    </div>
+
+    <div class="score">Score: <span id="score">0</span></div>
+
+    <div class="car" id="car"></div>
+
+    <div class="enemy" id="enemy"></div>
+
+    <div class="gameover" id="gameover">
+        <h1>GAME OVER</h1>
+        <p>Your Score: <span id="finalScore">0</span></p>
+        <button onclick="restartGame()">Restart</button>
+    </div>
+
+</div>
+
+<script>
+
+const car = document.getElementById("car");
+const enemy = document.getElementById("enemy");
+const scoreText = document.getElementById("score");
+const gameover = document.getElementById("gameover");
+const finalScore = document.getElementById("finalScore");
+
+let carX = 172;
+let enemyY = -120;
+let enemyX = 70;
+let score = 0;
+let speed = 5;
+let gameRunning = true;
+
+document.addEventListener("keydown", function(e) {
+
+    if (!gameRunning) return;
+
+    if (e.key === "ArrowLeft") {
+        carX -= 25;
+    }
+
+    if (e.key === "ArrowRight") {
+        carX += 25;
+    }
+
+    if (carX < 10) {
+        carX = 10;
+    }
+
+    if (carX > 335) {
+        carX = 335;
+    }
+
+    car.style.left = carX + "px";
+});
+
+function gameLoop() {
+
+    if (!gameRunning) return;
+
+    enemyY += speed;
+    enemy.style.top = enemyY + "px";
+
+    // Enemy reaches bottom
+    if (enemyY > 750) {
+
+        enemyY = -120;
+
+        let lanes = [30, 165, 300];
+        enemyX = lanes[Math.floor(Math.random() * lanes.length)];
+
+        enemy.style.left = enemyX + "px";
+
+        score++;
+        scoreText.innerText = score;
+
+        if (score % 5 === 0) {
+            speed += 1;
+        }
+    }
+
+    // Collision detection
+    let carRect = car.getBoundingClientRect();
+    let enemyRect = enemy.getBoundingClientRect();
+
+    if (
+        carRect.left < enemyRect.right &&
+        carRect.right > enemyRect.left &&
+        carRect.top < enemyRect.bottom &&
+        carRect.bottom > enemyRect.top
+    ) {
+        endGame();
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+function endGame() {
+
+    gameRunning = false;
+
+    finalScore.innerText = score;
+    gameover.style.display = "block";
+}
+
+function restartGame() {
+
+    carX = 172;
+    enemyY = -120;
+    score = 0;
+    speed = 5;
+
+    car.style.left = carX + "px";
+    enemy.style.top = enemyY + "px";
+
+    scoreText.innerText = "0";
+
+    gameover.style.display = "none";
+
+    gameRunning = true;
+
+    gameLoop();
+}
+
+gameLoop();
+
+</script>
+
+</body>
+</html>
